@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Atom,
   BookMarked,
@@ -25,6 +25,19 @@ import { MemberModal } from './components/MemberModal';
 import { QrCirculationView } from './components/QrCirculationView';
 import { VectorAvatar } from './components/VectorAvatar';
 import { VectorBookCover } from './components/VectorBookCover';
+import {
+  createBundledSeedSnapshot,
+  loadLibrarySnapshot,
+  mutateLocalCheckReminders,
+  mutateLocalCreateLoan,
+  mutateLocalPayFine,
+  mutateLocalRegisterMember,
+  mutateLocalReturnLoan,
+  mutateLocalSimulateDays,
+  mutateLocalUpdateMember,
+  parseJsonOrThrow,
+  type DataSourceMode,
+} from './services/libraryClient';
 import { DDC_CATEGORIES } from './shared/ddcCatalog';
 import type {
   Book,
@@ -50,7 +63,10 @@ const DDC_ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
 };
 
 export default function App() {
-  const [snapshot, setSnapshot] = useState<LibrarySnapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<LibrarySnapshot>(() =>
+    createBundledSeedSnapshot()
+  );
+  const [dataSourceMode, setDataSourceMode] = useState<DataSourceMode>('local');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -66,28 +82,36 @@ export default function App() {
   const [detailBookId, setDetailBookId] = useState<string | null>(null);
   const [qrPreselectBookId, setQrPreselectBookId] = useState<string | null>(null);
 
-  // Initial fetch + Real-time SSE stream
-  useEffect(() => {
-    let active = true;
+  const fetchLibraryData = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const result = await loadLibrarySnapshot();
+      setSnapshot(result.snapshot);
+      setDataSourceMode(result.mode);
+      setActiveMemberId(
+        (prev) => prev ?? result.snapshot.members[0]?.id ?? null
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Terjadi kesalahan saat menyiapkan katalog perpustakaan.';
+      console.error('[readerspot] Gagal memuat data perpustakaan:', err);
+      setLoadError(msg);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-    fetch('/api/snapshot')
-      .then((res) => {
-        if (!res.ok) throw new Error('Gagal memuat data perpustakaan.');
-        return res.json();
-      })
-      .then((data: LibrarySnapshot) => {
-        if (!active) return;
-        setSnapshot(data);
-        setActiveMemberId((prev) => prev ?? data.members[0]?.id ?? null);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setLoadError(
-          err instanceof Error ? err.message : 'Gagal terhubung ke server.'
-        );
-        setLoading(false);
-      });
+  // Initial fetch
+  useEffect(() => {
+    void fetchLibraryData();
+  }, [fetchLibraryData]);
+
+  // Real-time SSE stream only when backend server is active
+  useEffect(() => {
+    if (dataSourceMode !== 'server') return;
 
     const events = new EventSource('/api/events');
     events.onmessage = (event) => {
@@ -98,23 +122,31 @@ export default function App() {
         };
         if (parsed.type === 'snapshot' && parsed.payload) {
           setSnapshot(parsed.payload);
-          setActiveMemberId((prev) => prev ?? parsed.payload.members[0]?.id ?? null);
+          setActiveMemberId(
+            (prev) => prev ?? parsed.payload.members[0]?.id ?? null
+          );
         }
-      } catch {
-        // ignore malformed keepalive
+      } catch (err) {
+        console.warn('[readerspot] Gagal mem-parsing event SSE:', err);
       }
+    };
+    events.onerror = () => {
+      console.warn(
+        '[readerspot] Koneksi real-time SSE terputus; beralih ke mode lokal.'
+      );
+      events.close();
+      setDataSourceMode('local');
     };
 
     return () => {
-      active = false;
       events.close();
     };
-  }, []);
+  }, [dataSourceMode]);
 
-  const books = snapshot?.books ?? [];
-  const members = snapshot?.members ?? [];
-  const loans = snapshot?.loans ?? [];
-  const notifications = snapshot?.notifications ?? [];
+  const books = snapshot.books;
+  const members = snapshot.members;
+  const loans = snapshot.loans;
+  const notifications = snapshot.notifications;
 
   const activeMember: Member | null = useMemo(
     () => members.find((m) => m.id === activeMemberId) ?? members[0] ?? null,
@@ -191,33 +223,64 @@ export default function App() {
     [loans, activeMember]
   );
 
-  // API Mutations
+  // API Mutations with seamless static/local fallback
   const handleRegisterMember = async (payload: {
     name: string;
     whatsapp: string;
     avatar: MemberAvatarConfig;
   }) => {
-    const res = await fetch('/api/members', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Gagal mendaftar.');
-    setActiveMemberId(data.member.id);
+    if (dataSourceMode === 'server') {
+      try {
+        const res = await fetch('/api/members', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await parseJsonOrThrow(res, 'Gagal mendaftar.');
+        setActiveMemberId(data.member.id);
+        return;
+      } catch (err) {
+        if (
+          err instanceof Error &&
+          !err.message.includes('Respons server bukan JSON') &&
+          !err.message.includes('Failed to fetch')
+        ) {
+          throw err;
+        }
+        setDataSourceMode('local');
+      }
+    }
+    const localRes = mutateLocalRegisterMember(snapshot, payload);
+    setSnapshot(localRes.snapshot);
+    setActiveMemberId(localRes.member.id);
   };
 
   const handleUpdateMember = async (
     memberId: string,
     payload: { name: string; whatsapp: string; avatar: MemberAvatarConfig }
   ) => {
-    const res = await fetch(`/api/members/${memberId}/avatar`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Gagal memperbarui profil.');
+    if (dataSourceMode === 'server') {
+      try {
+        const res = await fetch(`/api/members/${memberId}/avatar`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        await parseJsonOrThrow(res, 'Gagal memperbarui profil.');
+        return;
+      } catch (err) {
+        if (
+          err instanceof Error &&
+          !err.message.includes('Respons server bukan JSON') &&
+          !err.message.includes('Failed to fetch')
+        ) {
+          throw err;
+        }
+        setDataSourceMode('local');
+      }
+    }
+    const localRes = mutateLocalUpdateMember(snapshot, memberId, payload);
+    setSnapshot(localRes.snapshot);
   };
 
   const handleCreateLoan = async (bookIdentifier: string, type: LoanType) => {
@@ -225,54 +288,128 @@ export default function App() {
       setMemberModalOpen(true);
       throw new Error('Silakan daftar anggota terlebih dahulu.');
     }
-    const res = await fetch('/api/loans', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        bookIdentifier,
-        memberId: activeMember.id,
-        type,
-      }),
+    if (dataSourceMode === 'server') {
+      try {
+        const res = await fetch('/api/loans', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bookIdentifier,
+            memberId: activeMember.id,
+            type,
+          }),
+        });
+        return await parseJsonOrThrow(res, 'Peminjaman gagal.');
+      } catch (err) {
+        if (
+          err instanceof Error &&
+          !err.message.includes('Respons server bukan JSON') &&
+          !err.message.includes('Failed to fetch')
+        ) {
+          throw err;
+        }
+        setDataSourceMode('local');
+      }
+    }
+    const localRes = mutateLocalCreateLoan(snapshot, {
+      bookIdentifier,
+      memberId: activeMember.id,
+      type,
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Peminjaman gagal.');
-    return data;
+    setSnapshot(localRes.snapshot);
+    return { loan: localRes.loan, book: localRes.book };
   };
 
   const handleReturnQr = async (ticketOrBookQr: string) => {
-    const res = await fetch('/api/loans/return', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ticketOrBookQr,
-        memberId: activeMember?.id,
-      }),
+    if (dataSourceMode === 'server') {
+      try {
+        const res = await fetch('/api/loans/return', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ticketOrBookQr,
+            memberId: activeMember?.id,
+          }),
+        });
+        return await parseJsonOrThrow(res, 'Pengembalian gagal.');
+      } catch (err) {
+        if (
+          err instanceof Error &&
+          !err.message.includes('Respons server bukan JSON') &&
+          !err.message.includes('Failed to fetch')
+        ) {
+          throw err;
+        }
+        setDataSourceMode('local');
+      }
+    }
+    const localRes = mutateLocalReturnLoan(snapshot, {
+      ticketOrBookQr,
+      memberId: activeMember?.id,
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Pengembalian gagal.');
-    return data;
+    setSnapshot(localRes.snapshot);
+    return { loan: localRes.loan, book: localRes.book };
   };
 
   const handleSimulateDays = async (loanId: string, days: number) => {
-    const res = await fetch(`/api/loans/${loanId}/simulate-days`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ days }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Gagal simulasi.');
+    if (dataSourceMode === 'server') {
+      try {
+        const res = await fetch(`/api/loans/${loanId}/simulate-days`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ days }),
+        });
+        await parseJsonOrThrow(res, 'Gagal simulasi.');
+        return;
+      } catch (err) {
+        if (
+          err instanceof Error &&
+          !err.message.includes('Respons server bukan JSON') &&
+          !err.message.includes('Failed to fetch')
+        ) {
+          throw err;
+        }
+        setDataSourceMode('local');
+      }
+    }
+    setSnapshot(mutateLocalSimulateDays(snapshot, loanId, days));
   };
 
   const handlePayFine = async (loanId: string) => {
-    const res = await fetch(`/api/loans/${loanId}/pay-fine`, {
-      method: 'POST',
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Gagal melunasi denda.');
+    if (dataSourceMode === 'server') {
+      try {
+        const res = await fetch(`/api/loans/${loanId}/pay-fine`, {
+          method: 'POST',
+        });
+        await parseJsonOrThrow(res, 'Gagal melunasi denda.');
+        return;
+      } catch (err) {
+        if (
+          err instanceof Error &&
+          !err.message.includes('Respons server bukan JSON') &&
+          !err.message.includes('Failed to fetch')
+        ) {
+          throw err;
+        }
+        setDataSourceMode('local');
+      }
+    }
+    setSnapshot(mutateLocalPayFine(snapshot, loanId));
   };
 
   const handleCheckReminders = async () => {
-    await fetch('/api/notifications/check-reminders', { method: 'POST' });
+    if (dataSourceMode === 'server') {
+      try {
+        const res = await fetch('/api/notifications/check-reminders', {
+          method: 'POST',
+        });
+        await parseJsonOrThrow(res, 'Gagal memeriksa pengingat.');
+        return;
+      } catch {
+        setDataSourceMode('local');
+      }
+    }
+    setSnapshot(mutateLocalCheckReminders(snapshot));
   };
 
   const openQrForBook = (bookId: string) => {
@@ -309,8 +446,8 @@ export default function App() {
           <p className="text-sm text-zinc-600">{loadError}</p>
           <button
             type="button"
-            onClick={() => window.location.reload()}
-            className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-xl"
+            onClick={() => void fetchLibraryData()}
+            className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors"
           >
             Muat Ulang
           </button>

@@ -63,15 +63,25 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
     try {
       const res = await fetch('/api/recommendations/ai', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
         body: JSON.stringify({ bookId: book.id }),
       });
+      const contentType = res.headers.get('content-type') ?? '';
+      if (!contentType.includes('application/json')) {
+        throw new Error(
+          `Endpoint AI tidak tersedia di mode hosting statis (HTTP ${res.status}). Fitur rekomendasi AI memerlukan server Node dengan GEMINI_API_KEY.`
+        );
+      }
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Gagal memuat rekomendasi AI.');
+        throw new Error(data.error || `Gagal memuat rekomendasi AI (HTTP ${res.status}).`);
       }
       setAiResult(data as AiRecommendationResponse);
     } catch (err) {
+      console.error('[readerspot] Gagal memuat rekomendasi AI:', err);
       setAiError(
         err instanceof Error ? err.message : 'Gagal menghubungi layanan AI.'
       );
