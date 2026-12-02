@@ -1,0 +1,6 @@
+{
+  "name": "readerspot",
+  "description": "Perpustakaan digital minimalis dengan klasifikasi DDC ramah awam, peminjaman QR code, pengingat WhatsApp otomatis, denda otomatis, dan rekomendasi buku AI.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
