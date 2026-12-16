@@ -183,6 +183,16 @@ function loadLocalSnapshot(): LibrarySnapshot {
     ) {
       throw new Error('Data lokal tidak lengkap');
     }
+    parsed.books = parsed.books.map((book) => {
+      const latest = INITIAL_BOOKS.find((b) => b.id === book.id);
+      return latest
+        ? {
+            ...book,
+            coverColor: latest.coverColor,
+            coverMotif: latest.coverMotif,
+          }
+        : book;
+    });
     return syncLocalFinesAndReminders(parsed);
   } catch {
     const seed = createBundledSeedSnapshot();

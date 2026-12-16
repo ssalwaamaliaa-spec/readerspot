@@ -8,7 +8,7 @@ export const DDC_CATEGORIES: DdcCategory[] = [
     plainExplanation:
       'Buku pemrograman, kecerdasan buatan, literasi digital, hingga ensiklopedia & cara riset.',
     examples: ['Coding', 'Kecerdasan Buatan', 'Literasi Media'],
-    accentHex: '#4F46E5',
+    accentHex: '#4E6A54',
   },
   {
     code: '100',
@@ -17,7 +17,7 @@ export const DDC_CATEGORIES: DdcCategory[] = [
     plainExplanation:
       'Membahas cara berpikir, kesehatan mental, kebiasaan baik, etika, dan filsafat hidup sehari-hari.',
     examples: ['Kebiasaan', 'Kesehatan Mental', 'Stoikisme'],
-    accentHex: '#FF6B4A',
+    accentHex: '#B96B5C',
   },
   {
     code: '200',
@@ -26,7 +26,7 @@ export const DDC_CATEGORIES: DdcCategory[] = [
     plainExplanation:
       'Kajian kitab suci, sejarah peradaban keagamaan, toleransi, dan ketenangan batin.',
     examples: ['Etika Moral', 'Sejarah Agama', 'Refleksi Spiritual'],
-    accentHex: '#0D9488',
+    accentHex: '#63806B',
   },
   {
     code: '300',
@@ -35,7 +35,7 @@ export const DDC_CATEGORIES: DdcCategory[] = [
     plainExplanation:
       'Keuangan pribadi, ekonomi masyarakat, pendidikan, hukum, dan tata kelola kota.',
     examples: ['Finansial', 'Pendidikan', 'Sosiologi'],
-    accentHex: '#F59E0B',
+    accentHex: '#B88D48',
   },
   {
     code: '400',
@@ -44,7 +44,7 @@ export const DDC_CATEGORIES: DdcCategory[] = [
     plainExplanation:
       'Panduan menulis rapi, tata bahasa Indonesia & asing, serta seni berkomunikasi.',
     examples: ['Bahasa Indonesia', 'Bahasa Asing', 'Kepenulisan'],
-    accentHex: '#EC4899',
+    accentHex: '#A66D77',
   },
   {
     code: '500',
@@ -53,7 +53,7 @@ export const DDC_CATEGORIES: DdcCategory[] = [
     plainExplanation:
       'Mengenal semesta, fisika populer, biologi, ekologi hutan, dan logika matematika.',
     examples: ['Astronomi', 'Ekologi', 'Matematika'],
-    accentHex: '#10B981',
+    accentHex: '#5A7D65',
   },
   {
     code: '600',
@@ -62,7 +62,7 @@ export const DDC_CATEGORIES: DdcCategory[] = [
     plainExplanation:
       'Ilmu praktis seperti nutrisi, kedokteran populer, tata boga, pertanian kota, dan manajemen kerja.',
     examples: ['Nutrisi', 'Manajemen', 'Pertanian'],
-    accentHex: '#EA580C',
+    accentHex: '#AD7456',
   },
   {
     code: '700',
@@ -71,7 +71,7 @@ export const DDC_CATEGORIES: DdcCategory[] = [
     plainExplanation:
       'Desain grafis, arsitektur, fotografi, musik, film, hingga panduan olahraga & kerajinan.',
     examples: ['Desain Grafis', 'Arsitektur', 'Fotografi'],
-    accentHex: '#8B5CF6',
+    accentHex: '#7A6E88',
   },
   {
     code: '800',
@@ -80,7 +80,7 @@ export const DDC_CATEGORIES: DdcCategory[] = [
     plainExplanation:
       'Karya sastra Indonesia dan dunia, novel inspiratif, kumpulan puisi, serta esai sastra.',
     examples: ['Novel Nusantara', 'Cerpen', 'Puisi'],
-    accentHex: '#E11D48',
+    accentHex: '#9D5D66',
   },
   {
     code: '900',
@@ -89,7 +89,7 @@ export const DDC_CATEGORIES: DdcCategory[] = [
     plainExplanation:
       'Kisah tokoh inspiratif, sejarah Nusantara dan dunia, budaya daerah, serta catatan perjalanan.',
     examples: ['Biografi', 'Sejarah Nusantara', 'Catatan Perjalanan'],
-    accentHex: '#0284C7',
+    accentHex: '#567882',
   },
 ];
 
@@ -111,7 +111,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 2,
     readingOnSiteCopies: 1,
     borrowCount: 148,
-    coverColor: '#2563EB',
+    coverColor: '#567882',
     coverMotif: 'quill',
   },
   {
@@ -131,7 +131,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 2,
     readingOnSiteCopies: 1,
     borrowCount: 184,
-    coverColor: '#FF6B4A',
+    coverColor: '#B96B5C',
     coverMotif: 'mind',
   },
   {
@@ -151,7 +151,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 1,
     readingOnSiteCopies: 0,
     borrowCount: 119,
-    coverColor: '#4F46E5',
+    coverColor: '#4E6A54',
     coverMotif: 'circuit',
   },
   {
@@ -171,7 +171,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 1,
     readingOnSiteCopies: 1,
     borrowCount: 136,
-    coverColor: '#F59E0B',
+    coverColor: '#B88D48',
     coverMotif: 'compass',
   },
   {
@@ -191,7 +191,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 0,
     readingOnSiteCopies: 1,
     borrowCount: 82,
-    coverColor: '#10B981',
+    coverColor: '#5A7D65',
     coverMotif: 'atom',
   },
   {
@@ -211,7 +211,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 1,
     readingOnSiteCopies: 0,
     borrowCount: 95,
-    coverColor: '#8B5CF6',
+    coverColor: '#7A6E88',
     coverMotif: 'palette',
   },
   {
@@ -231,7 +231,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 2,
     readingOnSiteCopies: 0,
     borrowCount: 162,
-    coverColor: '#E11D48',
+    coverColor: '#9D5D66',
     coverMotif: 'quill',
   },
   {
@@ -251,7 +251,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 1,
     readingOnSiteCopies: 0,
     borrowCount: 77,
-    coverColor: '#0284C7',
+    coverColor: '#4F727A',
     coverMotif: 'globe',
   },
   {
@@ -271,7 +271,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 0,
     readingOnSiteCopies: 0,
     borrowCount: 68,
-    coverColor: '#EA580C',
+    coverColor: '#AD7456',
     coverMotif: 'gear',
   },
   {
@@ -291,7 +291,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 1,
     readingOnSiteCopies: 0,
     borrowCount: 91,
-    coverColor: '#EC4899',
+    coverColor: '#A66D77',
     coverMotif: 'wave',
   },
   {
@@ -311,7 +311,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 1,
     readingOnSiteCopies: 0,
     borrowCount: 128,
-    coverColor: '#F97316',
+    coverColor: '#C27E66',
     coverMotif: 'mind',
   },
   {
@@ -331,7 +331,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 0,
     readingOnSiteCopies: 0,
     borrowCount: 54,
-    coverColor: '#0D9488',
+    coverColor: '#63806B',
     coverMotif: 'lantern',
   },
   {
@@ -351,7 +351,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 0,
     readingOnSiteCopies: 0,
     borrowCount: 63,
-    coverColor: '#4338CA',
+    coverColor: '#476152',
     coverMotif: 'circuit',
   },
   {
@@ -371,7 +371,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 0,
     readingOnSiteCopies: 0,
     borrowCount: 71,
-    coverColor: '#059669',
+    coverColor: '#597E62',
     coverMotif: 'atom',
   },
   {
@@ -391,7 +391,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 1,
     readingOnSiteCopies: 0,
     borrowCount: 141,
-    coverColor: '#BE123C',
+    coverColor: '#8E5660',
     coverMotif: 'quill',
   },
   {
@@ -411,7 +411,7 @@ export const INITIAL_BOOKS: Book[] = [
     borrowedCopies: 0,
     readingOnSiteCopies: 0,
     borrowCount: 89,
-    coverColor: '#0369A1',
+    coverColor: '#52737D',
     coverMotif: 'globe',
   },
 ];

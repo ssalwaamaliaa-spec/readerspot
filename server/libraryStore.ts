@@ -188,6 +188,14 @@ function loadState(): DatabaseState {
     if (!Array.isArray(parsed.books) || !Array.isArray(parsed.members)) {
       throw new Error('Invalid DB structure');
     }
+    // Keep visual cover metadata aligned with latest INITIAL_BOOKS palette
+    for (const book of parsed.books) {
+      const latest = INITIAL_BOOKS.find((b) => b.id === book.id);
+      if (latest) {
+        book.coverColor = latest.coverColor;
+        book.coverMotif = latest.coverMotif;
+      }
+    }
     return parsed;
   } catch {
     const seed = createSeedState();
@@ -315,7 +323,10 @@ function createNotificationRecord(
 }
 
 export function getSnapshot(): LibrarySnapshot {
-  syncDynamicFinesAndReminders();
+  const created = syncDynamicFinesAndReminders();
+  if (created.length > 0) {
+    persistState();
+  }
   return {
     books: state.books,
     members: state.members,
@@ -330,7 +341,11 @@ export function getSnapshot(): LibrarySnapshot {
 export function registerSseClient(res: Response): void {
   sseClients.add(res);
   const snapshot = getSnapshot();
-  res.write(`data: ${JSON.stringify({ type: 'snapshot', payload: snapshot })}\n\n`);
+  try {
+    res.write(`data: ${JSON.stringify({ type: 'snapshot', payload: snapshot })}\n\n`);
+  } catch {
+    sseClients.delete(res);
+  }
 }
 
 export function unregisterSseClient(res: Response): void {
@@ -341,7 +356,11 @@ export function broadcastSnapshot(): void {
   const snapshot = getSnapshot();
   const payload = `data: ${JSON.stringify({ type: 'snapshot', payload: snapshot })}\n\n`;
   for (const client of sseClients) {
-    client.write(payload);
+    try {
+      client.write(payload);
+    } catch {
+      sseClients.delete(client);
+    }
   }
 }
 

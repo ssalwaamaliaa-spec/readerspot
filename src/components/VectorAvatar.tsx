@@ -22,12 +22,12 @@ export const AVATAR_BGS: Array<{
   label: string;
   hex: string;
 }> = [
-  { id: 'coral', label: 'Koral', hex: '#FF6B4A' },
-  { id: 'indigo', label: 'Indigo', hex: '#4F46E5' },
-  { id: 'emerald', label: 'Mint', hex: '#10B981' },
-  { id: 'amber', label: 'Kuning', hex: '#F59E0B' },
-  { id: 'sky', label: 'Langit', hex: '#0EA5E9' },
-  { id: 'violet', label: 'Ungu', hex: '#8B5CF6' },
+  { id: 'coral', label: 'Persik', hex: '#D59A8B' },
+  { id: 'indigo', label: 'Sage Tua', hex: '#4E6A54' },
+  { id: 'emerald', label: 'Sage Muda', hex: '#8FA893' },
+  { id: 'amber', label: 'Krem Madu', hex: '#D6B672' },
+  { id: 'sky', label: 'Kabut Biru', hex: '#7FA0A8' },
+  { id: 'violet', label: 'Lavender', hex: '#9E90AC' },
 ];
 
 export const AVATAR_ACCESSORIES: Array<{ id: AvatarAccessory; label: string }> = [
@@ -38,12 +38,12 @@ export const AVATAR_ACCESSORIES: Array<{ id: AvatarAccessory; label: string }> =
 ];
 
 const BG_HEX_MAP: Record<AvatarBgColor, string> = {
-  coral: '#FF6B4A',
-  indigo: '#4F46E5',
-  emerald: '#10B981',
-  amber: '#F59E0B',
-  sky: '#0EA5E9',
-  violet: '#8B5CF6',
+  coral: '#D59A8B',
+  indigo: '#4E6A54',
+  emerald: '#8FA893',
+  amber: '#D6B672',
+  sky: '#7FA0A8',
+  violet: '#9E90AC',
 };
 
 interface VectorAvatarProps {

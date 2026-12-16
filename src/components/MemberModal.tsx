@@ -27,7 +27,7 @@ interface MemberModalProps {
 
 const DEFAULT_AVATAR: MemberAvatarConfig = {
   animal: 'cat',
-  bg: 'coral',
+  bg: 'emerald',
   accessory: 'glasses',
 };
 
@@ -101,26 +101,29 @@ export const MemberModal: React.FC<MemberModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D241E]/45 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="member-modal-title"
     >
-      <div className="w-full max-w-xl bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-xl">
+      <div className="w-full max-w-xl bg-[#FDFBF7] border border-[#DFD9CC] rounded-2xl overflow-hidden shadow-xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E6E0D3]">
           <div>
-            <h2 id="member-modal-title" className="text-lg font-bold text-zinc-900">
+            <h2
+              id="member-modal-title"
+              className="font-display text-xl text-[#242B24]"
+            >
               Keanggotaan readerspot
             </h2>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-[#596459] mt-0.5">
               Daftar praktis 10 detik dan pilih avatar vektor favoritmu
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
+            className="p-2 rounded-lg text-[#596459] hover:text-[#242B24] hover:bg-[#EFECE2] transition-colors"
             aria-label="Tutup jendela anggota"
           >
             <X className="w-5 h-5" />
@@ -129,14 +132,14 @@ export const MemberModal: React.FC<MemberModalProps> = ({
 
         {/* Segmented Mode Tabs */}
         <div className="px-6 pt-4">
-          <div className="inline-flex items-center gap-1 p-1 bg-zinc-100 rounded-lg">
+          <div className="inline-flex items-center gap-1 p-1 bg-[#EFECE2] rounded-lg">
             <button
               type="button"
               onClick={() => switchMode('register')}
               className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 mode === 'register'
-                  ? 'bg-white text-zinc-900 shadow-sm'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-[#4E6A54] text-white shadow-sm'
+                  : 'text-[#596459] hover:text-[#242B24]'
               }`}
             >
               Daftar Baru
@@ -147,8 +150,8 @@ export const MemberModal: React.FC<MemberModalProps> = ({
                 onClick={() => switchMode('customize')}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   mode === 'customize'
-                    ? 'bg-white text-zinc-900 shadow-sm'
-                    : 'text-zinc-600 hover:text-zinc-900'
+                    ? 'bg-[#4E6A54] text-white shadow-sm'
+                    : 'text-[#596459] hover:text-[#242B24]'
                 }`}
               >
                 Kustomisasi Avatar
@@ -159,8 +162,8 @@ export const MemberModal: React.FC<MemberModalProps> = ({
               onClick={() => switchMode('switch')}
               className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 mode === 'switch'
-                  ? 'bg-white text-zinc-900 shadow-sm'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-[#4E6A54] text-white shadow-sm'
+                  : 'text-[#596459] hover:text-[#242B24]'
               }`}
             >
               Ganti Akun ({members.length})
@@ -182,28 +185,28 @@ export const MemberModal: React.FC<MemberModalProps> = ({
                   }}
                   className={`w-full flex items-center justify-between p-3.5 rounded-xl border text-left transition-colors ${
                     isSelected
-                      ? 'border-indigo-600 bg-indigo-50/50'
-                      : 'border-zinc-200 hover:border-zinc-300 bg-white'
+                      ? 'border-[#4E6A54] bg-[#EEF3ED]'
+                      : 'border-[#DFD9CC] hover:border-[#A8BBA9] bg-white'
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <VectorAvatar config={m.avatar} size={46} />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-zinc-900 truncate">
+                      <p className="text-sm font-semibold text-[#242B24] truncate">
                         {m.name}
                       </p>
-                      <p className="text-xs text-zinc-500 font-mono tabular-nums mt-0.5">
+                      <p className="text-xs text-[#596459] font-mono tabular-nums mt-0.5">
                         {m.memberCode} · +{m.whatsapp}
                       </p>
                     </div>
                   </div>
                   {isSelected ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 shrink-0">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4E6A54] shrink-0">
                       <UserCheck className="w-4 h-4" />
                       Aktif
                     </span>
                   ) : (
-                    <span className="text-xs font-medium text-zinc-500 shrink-0">
+                    <span className="text-xs font-medium text-[#596459] shrink-0">
                       Pilih
                     </span>
                   )}
@@ -214,18 +217,17 @@ export const MemberModal: React.FC<MemberModalProps> = ({
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
             {/* Avatar Preview & Customization */}
-            <div className="flex flex-col sm:flex-row items-center gap-5 pb-5 border-b border-zinc-200">
+            <div className="flex flex-col sm:flex-row items-center gap-5 pb-5 border-b border-[#E6E0D3]">
               <div className="flex flex-col items-center gap-2 shrink-0">
                 <VectorAvatar config={avatar} size={88} />
-                <span className="text-xs font-medium text-zinc-500">
+                <span className="text-xs font-medium text-[#596459]">
                   Pratinjau Avatar
                 </span>
               </div>
 
               <div className="flex-1 w-full space-y-3">
-                {/* Animal Picker */}
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#374438] mb-1.5">
                     Karakter Hewan
                   </label>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -236,8 +238,8 @@ export const MemberModal: React.FC<MemberModalProps> = ({
                         onClick={() => setAvatar({ ...avatar, animal: item.id })}
                         className={`px-2 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap truncate ${
                           avatar.animal === item.id
-                            ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold'
-                            : 'border-zinc-200 text-zinc-700 hover:bg-zinc-50'
+                            ? 'border-[#4E6A54] bg-[#EEF3ED] text-[#2F4534] font-semibold'
+                            : 'border-[#DFD9CC] text-[#374438] hover:bg-[#F4EFE4]'
                         }`}
                       >
                         {item.label}
@@ -246,10 +248,9 @@ export const MemberModal: React.FC<MemberModalProps> = ({
                   </div>
                 </div>
 
-                {/* Background Pop Color + Accessory */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-[#374438] mb-1.5">
                       Warna Latar
                     </label>
                     <div className="flex items-center gap-2">
@@ -262,7 +263,7 @@ export const MemberModal: React.FC<MemberModalProps> = ({
                           aria-label={`Warna ${color.label}`}
                           className={`w-7 h-7 rounded-full flex items-center justify-center transition-transform ${
                             avatar.bg === color.id
-                              ? 'ring-2 ring-offset-2 ring-zinc-900 scale-105'
+                              ? 'ring-2 ring-offset-2 ring-[#242B24] scale-105'
                               : 'hover:scale-105'
                           }`}
                           style={{ backgroundColor: color.hex }}
@@ -276,7 +277,7 @@ export const MemberModal: React.FC<MemberModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-[#374438] mb-1.5">
                       Aksesori
                     </label>
                     <div className="flex flex-wrap gap-1.5">
@@ -289,8 +290,8 @@ export const MemberModal: React.FC<MemberModalProps> = ({
                           }
                           className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
                             avatar.accessory === acc.id
-                              ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold'
-                              : 'border-zinc-200 text-zinc-700 hover:bg-zinc-50'
+                              ? 'border-[#4E6A54] bg-[#EEF3ED] text-[#2F4534] font-semibold'
+                              : 'border-[#DFD9CC] text-[#374438] hover:bg-[#F4EFE4]'
                           }`}
                         >
                           {acc.label}
@@ -307,7 +308,7 @@ export const MemberModal: React.FC<MemberModalProps> = ({
               <div>
                 <label
                   htmlFor="member-name"
-                  className="block text-xs font-semibold text-zinc-700 mb-1.5"
+                  className="block text-xs font-semibold text-[#374438] mb-1.5"
                 >
                   Nama Lengkap
                 </label>
@@ -318,14 +319,14 @@ export const MemberModal: React.FC<MemberModalProps> = ({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Contoh: Nadia Larasati"
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-zinc-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#CFC9BA] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4E6A54]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="member-wa"
-                  className="block text-xs font-semibold text-zinc-700 mb-1.5"
+                  className="block text-xs font-semibold text-[#374438] mb-1.5"
                 >
                   Nomor WhatsApp (untuk Pengingat)
                 </label>
@@ -336,13 +337,13 @@ export const MemberModal: React.FC<MemberModalProps> = ({
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
                   placeholder="081234567890"
-                  className="w-full px-3.5 py-2.5 text-sm font-mono bg-white border border-zinc-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 text-sm font-mono bg-white border border-[#CFC9BA] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4E6A54]"
                 />
               </div>
             </div>
 
             {error && (
-              <p className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              <p className="text-xs font-medium text-[#B94A3E] bg-[#FDF2F0] border border-[#ECCBC6] rounded-lg px-3 py-2">
                 {error}
               </p>
             )}
@@ -351,14 +352,14 @@ export const MemberModal: React.FC<MemberModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2.5 text-sm font-medium text-zinc-600 hover:text-zinc-900 rounded-xl hover:bg-zinc-100 transition-colors"
+                className="px-4 py-2.5 text-sm font-medium text-[#596459] hover:text-[#242B24] rounded-xl hover:bg-[#EFECE2] transition-colors"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 rounded-xl transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#4E6A54] hover:bg-[#3F5744] disabled:opacity-60 rounded-xl transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 {submitting

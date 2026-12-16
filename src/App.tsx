@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Atom,
-  BookMarked,
   BookOpen,
+  Brain,
   Briefcase,
   Compass,
   Cpu,
@@ -15,14 +15,13 @@ import {
   Sparkles,
   UserPlus,
   Wrench,
-  Brain,
   X,
 } from 'lucide-react';
 import { BookDetailModal } from './components/BookDetailModal';
 import { CirculationAndWaView } from './components/CirculationAndWaView';
-import { HeroVectorIllustration } from './components/HeroVectorIllustration';
 import { MemberModal } from './components/MemberModal';
 import { QrCirculationView } from './components/QrCirculationView';
+import { ReaderspotLogo } from './components/ReaderspotLogo';
 import { VectorAvatar } from './components/VectorAvatar';
 import { VectorBookCover } from './components/VectorBookCover';
 import {
@@ -62,6 +61,13 @@ const DDC_ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
   '900': Compass,
 };
 
+const MENU_ITEMS: Array<{ id: ActiveTab; label: string }> = [
+  { id: 'home', label: 'Beranda' },
+  { id: 'catalog', label: 'Katalog DDC' },
+  { id: 'qr', label: 'Pinjam QR' },
+  { id: 'circulation', label: 'Sirkulasi & WA' },
+];
+
 export default function App() {
   const [snapshot, setSnapshot] = useState<LibrarySnapshot>(() =>
     createBundledSeedSnapshot()
@@ -80,7 +86,12 @@ export default function App() {
   const [activeMemberId, setActiveMemberId] = useState<string | null>(null);
   const [memberModalOpen, setMemberModalOpen] = useState(false);
   const [detailBookId, setDetailBookId] = useState<string | null>(null);
-  const [qrPreselectBookId, setQrPreselectBookId] = useState<string | null>(null);
+  const [qrPreselectBookId, setQrPreselectBookId] = useState<string | null>(
+    null
+  );
+  const [qrInitialLoanType, setQrInitialLoanType] =
+    useState<LoanType>('take_home');
+  const [qrFocusNonce, setQrFocusNonce] = useState(0);
 
   const fetchLibraryData = useCallback(async () => {
     setLoading(true);
@@ -104,12 +115,10 @@ export default function App() {
     }
   }, []);
 
-  // Initial fetch
   useEffect(() => {
     void fetchLibraryData();
   }, [fetchLibraryData]);
 
-  // Real-time SSE stream only when backend server is active
   useEffect(() => {
     if (dataSourceMode !== 'server') return;
 
@@ -131,11 +140,9 @@ export default function App() {
       }
     };
     events.onerror = () => {
-      console.warn(
-        '[readerspot] Koneksi real-time SSE terputus; beralih ke mode lokal.'
-      );
-      events.close();
-      setDataSourceMode('local');
+      if (events.readyState === EventSource.CLOSED) {
+        events.close();
+      }
     };
 
     return () => {
@@ -198,32 +205,6 @@ export default function App() {
     [selectedDdc]
   );
 
-  const myActiveLoansCount = useMemo(
-    () =>
-      activeMember
-        ? loans.filter(
-            (l) => l.memberId === activeMember.id && l.status === 'active'
-          ).length
-        : 0,
-    [loans, activeMember]
-  );
-
-  const myUnpaidFineTotal = useMemo(
-    () =>
-      activeMember
-        ? loans
-            .filter(
-              (l) =>
-                l.memberId === activeMember.id &&
-                l.fineAmount > 0 &&
-                !l.finePaid
-            )
-            .reduce((sum, l) => sum + l.fineAmount, 0)
-        : 0,
-    [loans, activeMember]
-  );
-
-  // API Mutations with seamless static/local fallback
   const handleRegisterMember = async (payload: {
     name: string;
     whatsapp: string;
@@ -414,6 +395,16 @@ export default function App() {
 
   const openQrForBook = (bookId: string) => {
     setQrPreselectBookId(bookId);
+    setQrInitialLoanType('take_home');
+    setQrFocusNonce((n) => n + 1);
+    setActiveTab('qr');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openQrForOnsiteReading = () => {
+    setQrPreselectBookId(null);
+    setQrInitialLoanType('read_onsite');
+    setQrFocusNonce((n) => n + 1);
     setActiveTab('qr');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -425,10 +416,10 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#FBF8F1] flex items-center justify-center p-6">
         <div className="space-y-3 text-center">
-          <div className="w-10 h-10 rounded-xl bg-indigo-600 mx-auto animate-pulse" />
-          <p className="text-sm font-medium text-zinc-600">
+          <ReaderspotLogo size={48} className="mx-auto animate-pulse" />
+          <p className="text-sm font-medium text-[#596459]">
             Menyiapkan koleksi readerspot...
           </p>
         </div>
@@ -438,16 +429,16 @@ export default function App() {
 
   if (loadError) {
     return (
-      <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
-        <div className="max-w-md bg-white border border-zinc-200 rounded-2xl p-6 text-center space-y-3">
-          <p className="text-base font-bold text-zinc-900">
+      <div className="min-h-screen bg-[#FBF8F1] flex items-center justify-center p-6">
+        <div className="max-w-md bg-[#FDFBF7] border border-[#DFD9CC] rounded-2xl p-6 text-center space-y-3">
+          <p className="font-display text-xl text-[#242B24]">
             Gagal Memuat Perpustakaan
           </p>
-          <p className="text-sm text-zinc-600">{loadError}</p>
+          <p className="text-sm text-[#596459]">{loadError}</p>
           <button
             type="button"
             onClick={() => void fetchLibraryData()}
-            className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors"
+            className="px-4 py-2 text-sm font-semibold text-white bg-[#4E6A54] hover:bg-[#3F5744] rounded-xl transition-colors"
           >
             Muat Ulang
           </button>
@@ -456,62 +447,63 @@ export default function App() {
     );
   }
 
+  const centeredMenu = (
+    <nav
+      aria-label="Menu navigasi utama"
+      className="flex justify-center py-2"
+    >
+      <div className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 bg-[#EFECE2] border border-[#DCD6C7] rounded-2xl">
+        {MENU_ITEMS.map((item) => {
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 ${
+                isActive
+                  ? 'bg-[#4E6A54] text-white shadow-sm'
+                  : 'text-[#435044] hover:text-[#242B24] hover:bg-[#FBF8F1]/70'
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-zinc-900">
-      {/* Three-Zone Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#FAF9F6]/95 backdrop-blur-sm border-b border-zinc-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-line Brand Wordmark */}
+    <div className="min-h-screen flex flex-col bg-[#FBF8F1] text-[#242B24]">
+      {/* Minimal Header (IM Fell DW Pica Brand + Botanical Logo & Profile Action) */}
+      <header className="sticky top-0 z-30 bg-[#FBF8F1]/95 backdrop-blur-sm border-b border-[#E4DFD3]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-6">
           <button
             type="button"
             onClick={() => setActiveTab('home')}
-            className="inline-flex items-center gap-2 text-xl font-bold tracking-tight text-zinc-900 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 text-left"
           >
-            <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
-              <BookMarked className="w-4 h-4" />
+            <ReaderspotLogo size={36} />
+            <span className="flex flex-col leading-none">
+              <span className="text-2xl font-display tracking-tight text-[#242B24] leading-none">
+                readerspot
+              </span>
+              <span className="text-[10px] tracking-[0.18em] text-[#6B796C] font-sans font-normal leading-none mt-1">
+                digital library
+              </span>
             </span>
-            readerspot
           </button>
 
-          {/* Zone 2: 4 Single-line Nav Links */}
-          <nav
-            aria-label="Navigasi utama"
-            className="hidden md:flex items-center gap-6 text-sm font-medium"
-          >
-            {[
-              { id: 'home', label: 'Beranda' },
-              { id: 'catalog', label: 'Katalog DDC' },
-              { id: 'qr', label: 'Pinjam QR' },
-              { id: 'circulation', label: 'Sirkulasi & WA' },
-            ].map((item) => {
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id as ActiveTab)}
-                  className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                    isActive
-                      ? 'border-indigo-600 text-zinc-900 font-semibold'
-                      : 'border-transparent text-zinc-600 hover:text-zinc-900'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Zone 3: 1 Primary Action (Register / Active Avatar Profile) */}
           <div className="flex items-center gap-3 shrink-0">
             {activeMember ? (
               <button
                 type="button"
                 onClick={() => setMemberModalOpen(true)}
-                className="inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full bg-white border border-zinc-200 hover:border-indigo-400 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full bg-[#FDFBF7] border border-[#D7D2C3] hover:border-[#738C78] transition-colors whitespace-nowrap shrink-0"
               >
                 <VectorAvatar config={activeMember.avatar} size={30} />
-                <span className="text-xs font-semibold text-zinc-900 max-w-[110px] truncate">
+                <span className="text-xs font-semibold text-[#242B24] max-w-[120px] truncate">
                   {activeMember.name}
                 </span>
               </button>
@@ -519,7 +511,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setMemberModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#4E6A54] hover:bg-[#3F5744] rounded-xl transition-colors whitespace-nowrap shrink-0"
               >
                 <UserPlus className="w-4 h-4" />
                 Daftar Anggota
@@ -527,157 +519,111 @@ export default function App() {
             )}
           </div>
         </div>
-
-        {/* Mobile Nav Strip */}
-        <div className="md:hidden border-t border-zinc-200 px-4 py-2 flex items-center justify-between gap-2 overflow-x-auto">
-          {[
-            { id: 'home', label: 'Beranda' },
-            { id: 'catalog', label: 'Katalog DDC' },
-            { id: 'qr', label: 'Pinjam QR' },
-            { id: 'circulation', label: 'Sirkulasi & WA' },
-          ].map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id as ActiveTab)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 ${
-                  isActive
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-zinc-600 hover:bg-zinc-100'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
       </header>
 
       {/* Main Content Viewport */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-12">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-10">
         {activeTab === 'home' && (
           <>
-            {/* Hero Section */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-              <div className="lg:col-span-7 flex flex-col justify-between bg-white border border-zinc-200 rounded-2xl p-6 sm:p-8 space-y-6">
-                <div className="space-y-4">
-                  <p className="text-xs font-semibold text-indigo-600 tracking-wide">
-                    Perpustakaan Digital Modern · Klasifikasi DDC Ramah Awam
-                  </p>
-                  <h1 className="text-3xl sm:text-4xl font-bold text-zinc-900 tracking-tight leading-tight [text-wrap:balance]">
-                    Temukan bacaan tepat, pinjam lewat QR, dan baca nyaman di readerspot.
+            {/* Top Search Hero Section */}
+            <section className="pt-2 pb-2">
+              <div className="max-w-3xl mx-auto text-center space-y-5">
+                <div className="space-y-2">
+                  <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl text-[#242B24] tracking-tight leading-[1.1] [text-wrap:balance]">
+                    Your Favorite Reading Spot
                   </h1>
-                  <p className="text-sm sm:text-base text-zinc-600 leading-relaxed max-w-2xl">
-                    Cari buku dengan kata kunci sehari-hari atau jelajahi rak DDC yang mudah dipahami. Status baca di tempat diperbarui seketika, lengkap dengan pengingat WhatsApp dan rekomendasi AI serupa.
+                  <p className="font-display italic text-lg sm:text-xl font-medium text-[#4E6A54]">
+                    your journey starts here
                   </p>
                 </div>
 
-                {/* Keyword Search Bar */}
-                <div className="space-y-3">
-                  <form
-                    onSubmit={handleHeroSearchSubmit}
-                    className="flex flex-col sm:flex-row gap-2.5"
-                  >
-                    <div className="relative flex-1">
-                      <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="search"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Cari judul, penulis, topik (misal: stoikisme, novel, AI)..."
-                        className="w-full pl-10 pr-4 py-3 text-sm bg-[#FAF9F6] border border-zinc-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="px-5 py-3 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors whitespace-nowrap shrink-0"
-                    >
-                      Cari Koleksi
-                    </button>
-                  </form>
-
-                  {/* Quick Category Shortcuts */}
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <span className="text-xs text-zinc-500">Topik populer:</span>
-                    {[
-                      { code: '100', label: '100 Pengembangan Diri' },
-                      { code: '800', label: '800 Novel & Sastra' },
-                      { code: '000', label: '000 Komputer & AI' },
-                      { code: '300', label: '300 Ekonomi & Bisnis' },
-                    ].map((quick) => (
-                      <button
-                        key={quick.code}
-                        type="button"
-                        onClick={() => {
-                          setSelectedDdc(quick.code);
-                          setActiveTab('catalog');
-                        }}
-                        className="px-3 py-1 text-xs font-medium text-zinc-700 bg-zinc-100 hover:bg-zinc-200 rounded-lg transition-colors whitespace-nowrap"
-                      >
-                        {quick.label}
-                      </button>
-                    ))}
+                <form
+                  onSubmit={handleHeroSearchSubmit}
+                  className="flex flex-col sm:flex-row gap-2.5 pt-1"
+                >
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-[#738C78] absolute left-4 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Cari judul, penulis, topik (misal: stoikisme, novel, AI)..."
+                      className="w-full pl-11 pr-4 py-3.5 text-sm bg-[#FDFBF7] border border-[#CFC9BA] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#4E6A54] focus:bg-white text-[#242B24] placeholder:text-[#7D877D]"
+                    />
                   </div>
+                  <button
+                    type="submit"
+                    className="px-6 py-3.5 text-sm font-semibold text-white bg-[#4E6A54] hover:bg-[#3F5744] rounded-2xl transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Cari Koleksi
+                  </button>
+                </form>
+
+                {/* Quick Category Shortcuts */}
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <span className="text-xs text-[#596459]">Topik populer:</span>
+                  {[
+                    { code: '100', label: '100 Pengembangan Diri' },
+                    { code: '800', label: '800 Novel & Sastra' },
+                    { code: '000', label: '000 Komputer & AI' },
+                    { code: '300', label: '300 Ekonomi & Bisnis' },
+                  ].map((quick) => (
+                    <button
+                      key={quick.code}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDdc(quick.code);
+                        setActiveTab('catalog');
+                      }}
+                      className="px-3 py-1 text-xs font-medium text-[#374438] bg-[#EEF3ED] hover:bg-[#E0EAE0] rounded-lg transition-colors whitespace-nowrap"
+                    >
+                      {quick.label}
+                    </button>
+                  ))}
                 </div>
-              </div>
 
-              {/* Right Column: Vector Illustration + Active Member Card */}
-              <div className="lg:col-span-5 bg-white border border-zinc-200 rounded-2xl p-6 flex flex-col justify-between gap-5">
-                <div className="flex items-center justify-center">
-                  <HeroVectorIllustration />
-                </div>
-
-                <div className="pt-4 border-t border-zinc-200 flex items-center justify-between gap-4">
-                  {activeMember ? (
-                    <div className="flex items-center gap-3 min-w-0">
-                      <VectorAvatar config={activeMember.avatar} size={42} />
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-zinc-900 truncate">
-                          Halo, {activeMember.name}
-                        </p>
-                        <p className="text-xs text-zinc-500 tabular-nums">
-                          {myActiveLoansCount} pinjaman aktif ·{' '}
-                          {myUnpaidFineTotal > 0
-                            ? `Denda Rp ${myUnpaidFineTotal.toLocaleString('id-ID')}`
-                            : 'Bebas denda'}
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-xs text-zinc-600">
-                      Daftar gratis untuk mulai meminjam via QR.
-                    </p>
-                  )}
-
+                {/* Kolom Baca Buku di Tempat -> langsung ke menu Pinjam QR */}
+                <div className="pt-2">
                   <button
                     type="button"
-                    onClick={() => setMemberModalOpen(true)}
-                    className="px-3.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors whitespace-nowrap shrink-0"
+                    onClick={openQrForOnsiteReading}
+                    className="w-full max-w-xl mx-auto flex items-center justify-between gap-4 px-5 py-3.5 rounded-2xl bg-[#EEF3ED] hover:bg-[#E2ECE0] border border-[#C9D7C8] transition-colors text-left"
                   >
-                    {activeMember ? 'Ubah Avatar' : 'Daftar'}
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span className="w-9 h-9 rounded-xl bg-[#4E6A54] text-white flex items-center justify-center shrink-0">
+                        <QrCode className="w-4 h-4" />
+                      </span>
+                      <span className="text-sm sm:text-base font-semibold text-[#242B24]">
+                        Baca Buku di Tempat? Yuk Scan QR
+                      </span>
+                    </span>
+                    <span className="text-xs font-semibold text-[#4E6A54] whitespace-nowrap shrink-0">
+                      Buka Pinjam QR →
+                    </span>
                   </button>
                 </div>
               </div>
             </section>
 
+            {/* Centered Navigation Menu (Moved from top bar to center) */}
+            {centeredMenu}
+
             {/* Trending / Most Borrowed Books + Synopsis */}
             <section className="space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF6B4A]">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B96B5C]">
                     <Flame className="w-4 h-4" />
                     Pilihan Pemustaka
                   </div>
-                  <h2 className="text-2xl font-bold text-zinc-900 tracking-tight mt-1">
+                  <h2 className="font-display text-2xl sm:text-3xl text-[#242B24] tracking-tight mt-1">
                     Buku Sedang Diminati & Paling Banyak Dipinjam
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('catalog')}
-                  className="text-sm font-semibold text-indigo-600 hover:text-indigo-800 whitespace-nowrap self-start sm:self-auto"
+                  className="text-sm font-semibold text-[#4E6A54] hover:text-[#2F4534] whitespace-nowrap self-start sm:self-auto"
                 >
                   Lihat Semua {books.length} Koleksi →
                 </button>
@@ -698,29 +644,29 @@ export default function App() {
                   return (
                     <article
                       key={book.id}
-                      className="bg-white border border-zinc-200 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-zinc-300 transition-colors"
+                      className="bg-[#FDFBF7] border border-[#DFD9CC] rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-[#A8BBA9] transition-colors"
                     >
                       <div className="space-y-4">
                         <div className="flex gap-4">
                           <VectorBookCover book={book} size="md" />
                           <div className="min-w-0 flex-1 space-y-1.5">
-                            <p className="text-xs text-zinc-500 font-medium truncate">
-                              <span className="font-mono text-zinc-800 tabular-nums">
+                            <p className="text-xs text-[#596459] font-medium truncate">
+                              <span className="font-mono text-[#242B24] tabular-nums">
                                 DDC {book.ddcCode}
                               </span>{' '}
                               · {ddcInfo?.friendlyName}
                             </p>
-                            <h3 className="text-base font-bold text-zinc-900 leading-snug">
+                            <h3 className="text-base font-bold text-[#242B24] leading-snug">
                               {book.title}
                             </h3>
-                            <p className="text-xs text-zinc-600">{book.author}</p>
-                            <p className="text-xs font-semibold text-[#FF6B4A] tabular-nums pt-1">
+                            <p className="text-xs text-[#596459]">{book.author}</p>
+                            <p className="text-xs font-semibold text-[#B96B5C] tabular-nums pt-1">
                               {book.borrowCount}x dipinjam ·{' '}
                               <span
                                 className={
                                   available > 0
-                                    ? 'text-emerald-600'
-                                    : 'text-red-600'
+                                    ? 'text-[#4E6A54]'
+                                    : 'text-[#B94A3E]'
                                 }
                               >
                                 {available > 0
@@ -729,23 +675,23 @@ export default function App() {
                               </span>
                             </p>
                             {book.readingOnSiteCopies > 0 && (
-                              <p className="text-[11px] font-medium text-indigo-600 tabular-nums">
+                              <p className="text-[11px] font-medium text-[#4E6A54] tabular-nums">
                                 {book.readingOnSiteCopies} sedang dibaca di tempat
                               </p>
                             )}
                           </div>
                         </div>
 
-                        <p className="font-serif text-sm text-zinc-700 leading-relaxed line-clamp-3">
+                        <p className="text-sm text-[#434D43] leading-relaxed line-clamp-3">
                           {book.synopsis}
                         </p>
                       </div>
 
-                      <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-2">
+                      <div className="pt-3 border-t border-[#EAE4D7] flex items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => openQrForBook(book.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#4E6A54] hover:bg-[#3F5744] rounded-xl transition-colors whitespace-nowrap"
                         >
                           <QrCode className="w-3.5 h-3.5" />
                           Pinjam / Baca QR
@@ -753,9 +699,9 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setDetailBookId(book.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 rounded-xl transition-colors whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#2F4534] bg-[#EEF3ED] hover:bg-[#DFEBDF] rounded-xl transition-colors whitespace-nowrap"
                         >
-                          <Sparkles className="w-3.5 h-3.5 text-[#FF6B4A]" />
+                          <Sparkles className="w-3.5 h-3.5 text-[#B96B5C]" />
                           Detail & AI Serupa
                         </button>
                       </div>
@@ -768,10 +714,10 @@ export default function App() {
             {/* Plain-Language DDC Explorer */}
             <section className="space-y-5">
               <div>
-                <h2 className="text-2xl font-bold text-zinc-900 tracking-tight">
-                  Jelajah Rak DDC (Dewey Decimal) yang Mudah Dipahami
+                <h2 className="font-display text-2xl sm:text-3xl text-[#242B24] tracking-tight">
+                  Jelajah Rak DDC yang Mudah Dipahami
                 </h2>
-                <p className="text-sm text-zinc-600 mt-1">
+                <p className="text-sm text-[#596459] mt-1">
                   Tidak perlu menghafal kode pustakawan. Pilih topik sehari-hari di bawah ini untuk langsung melihat rak bukunya.
                 </p>
               </div>
@@ -791,7 +737,7 @@ export default function App() {
                         setActiveTab('catalog');
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
-                      className="text-left bg-white border border-zinc-200 hover:border-indigo-400 rounded-2xl p-4 flex flex-col justify-between gap-3 transition-colors"
+                      className="text-left bg-[#FDFBF7] border border-[#DFD9CC] hover:border-[#738C78] rounded-2xl p-4 flex flex-col justify-between gap-3 transition-colors"
                     >
                       <div className="space-y-2.5">
                         <div className="flex items-center justify-between">
@@ -801,18 +747,18 @@ export default function App() {
                           >
                             <IconComponent className="w-4 h-4" />
                           </div>
-                          <span className="font-mono text-xs font-semibold text-zinc-500 tabular-nums">
+                          <span className="font-mono text-xs font-semibold text-[#596459] tabular-nums">
                             {ddc.code}
                           </span>
                         </div>
-                        <h3 className="text-sm font-bold text-zinc-900 leading-snug">
+                        <h3 className="text-sm font-bold text-[#242B24] leading-snug">
                           {ddc.friendlyName}
                         </h3>
-                        <p className="text-xs text-zinc-600 leading-relaxed line-clamp-2">
+                        <p className="text-xs text-[#596459] leading-relaxed line-clamp-2">
                           {ddc.plainExplanation}
                         </p>
                       </div>
-                      <p className="text-xs font-semibold text-indigo-600 tabular-nums pt-1">
+                      <p className="text-xs font-semibold text-[#4E6A54] tabular-nums pt-1">
                         {count} koleksi →
                       </p>
                     </button>
@@ -823,19 +769,21 @@ export default function App() {
           </>
         )}
 
+        {activeTab !== 'home' && centeredMenu}
+
         {activeTab === 'catalog' && (
           <section className="space-y-6">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-bold text-zinc-900 tracking-tight">
+                <h2 className="font-display text-2xl sm:text-3xl text-[#242B24] tracking-tight">
                   Katalog & Klasifikasi DDC readerspot
                 </h2>
-                <p className="text-sm text-zinc-600 mt-1">
+                <p className="text-sm text-[#596459] mt-1">
                   Cari berdasarkan kata kunci atau pilih rak DDC ramah awam. Ketersediaan buku diperbarui secara real-time.
                 </p>
               </div>
 
-              <div className="inline-flex items-center gap-1 p-1 bg-zinc-100 rounded-xl self-start">
+              <div className="inline-flex items-center gap-1 p-1 bg-[#EFECE2] rounded-xl self-start">
                 {[
                   { id: 'all', label: 'Semua' },
                   { id: 'available', label: 'Tersedia' },
@@ -851,8 +799,8 @@ export default function App() {
                     }
                     className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                       availabilityFilter === opt.id
-                        ? 'bg-white text-zinc-900 shadow-sm'
-                        : 'text-zinc-600 hover:text-zinc-900'
+                        ? 'bg-[#4E6A54] text-white shadow-sm'
+                        : 'text-[#596459] hover:text-[#242B24]'
                     }`}
                   >
                     {opt.label}
@@ -862,25 +810,30 @@ export default function App() {
             </div>
 
             {/* Search Input */}
-            <div className="relative">
-              <Search className="w-4 h-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ketik kata kunci judul, penulis, topik, atau kode QR/DDC..."
-                className="w-full pl-11 pr-10 py-3.5 text-sm bg-white border border-zinc-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Hapus kata kunci"
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-700"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
+            <div className="space-y-2">
+              <p className="font-display italic text-base font-medium text-[#4E6A54]">
+                your journey starts here
+              </p>
+              <div className="relative">
+                <Search className="w-4 h-4 text-[#738C78] absolute left-4 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Ketik kata kunci judul, penulis, topik, atau kode QR/DDC..."
+                  className="w-full pl-11 pr-10 py-3.5 text-sm bg-[#FDFBF7] border border-[#D7D2C3] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#4E6A54]"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Hapus kata kunci"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-[#738C78] hover:text-[#242B24]"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Friendly DDC Filter Strip */}
@@ -891,8 +844,8 @@ export default function App() {
                   onClick={() => setSelectedDdc('all')}
                   className={`px-3.5 py-2 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 ${
                     selectedDdc === 'all'
-                      ? 'bg-zinc-900 text-white border-zinc-900'
-                      : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+                      ? 'bg-[#242B24] text-white border-[#242B24]'
+                      : 'bg-[#FDFBF7] text-[#374438] border-[#DFD9CC] hover:bg-[#F2EFE5]'
                   }`}
                 >
                   Semua Kelas DDC ({books.length})
@@ -905,7 +858,7 @@ export default function App() {
                     className={`px-3.5 py-2 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 ${
                       selectedDdc === ddc.code
                         ? 'text-white border-transparent'
-                        : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+                        : 'bg-[#FDFBF7] text-[#374438] border-[#DFD9CC] hover:bg-[#F2EFE5]'
                     }`}
                     style={
                       selectedDdc === ddc.code
@@ -919,14 +872,14 @@ export default function App() {
               </div>
 
               {activeDdcInfo && (
-                <div className="bg-white border border-zinc-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="text-xs text-zinc-700">
-                    <span className="font-bold text-zinc-900">
+                <div className="bg-[#FDFBF7] border border-[#DFD9CC] rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="text-xs text-[#434D43]">
+                    <span className="font-bold text-[#242B24]">
                       Kelas DDC {activeDdcInfo.code} ({activeDdcInfo.officialName}):
                     </span>{' '}
                     {activeDdcInfo.plainExplanation}
                   </div>
-                  <div className="text-xs text-zinc-500 whitespace-nowrap">
+                  <div className="text-xs text-[#596459] whitespace-nowrap">
                     Contoh: {activeDdcInfo.examples.join(' · ')}
                   </div>
                 </div>
@@ -935,11 +888,11 @@ export default function App() {
 
             {/* Catalog Results */}
             {filteredBooks.length === 0 ? (
-              <div className="bg-white border border-zinc-200 rounded-2xl p-10 text-center space-y-3">
-                <p className="text-base font-bold text-zinc-900">
+              <div className="bg-[#FDFBF7] border border-[#DFD9CC] rounded-2xl p-10 text-center space-y-3">
+                <p className="font-display text-xl text-[#242B24]">
                   Tidak ada buku yang cocok dengan pencarianmu
                 </p>
-                <p className="text-sm text-zinc-600">
+                <p className="text-sm text-[#596459]">
                   Coba ubah kata kunci atau pilih &ldquo;Semua Kelas DDC&rdquo; untuk melihat seluruh koleksi.
                 </p>
                 <button
@@ -949,7 +902,7 @@ export default function App() {
                     setSelectedDdc('all');
                     setAvailabilityFilter('all');
                   }}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-xl"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#4E6A54] rounded-xl"
                 >
                   Atur Ulang Filter
                 </button>
@@ -970,47 +923,47 @@ export default function App() {
                   return (
                     <article
                       key={book.id}
-                      className="bg-white border border-zinc-200 rounded-2xl p-5 flex flex-col sm:flex-row gap-5 justify-between"
+                      className="bg-[#FDFBF7] border border-[#DFD9CC] rounded-2xl p-5 flex flex-col sm:flex-row gap-5 justify-between"
                     >
                       <VectorBookCover book={book} size="md" />
 
                       <div className="flex-1 min-w-0 flex flex-col justify-between gap-3">
                         <div className="space-y-1.5">
-                          <div className="text-xs text-zinc-500">
-                            <span className="font-mono font-semibold text-zinc-800 tabular-nums">
+                          <div className="text-xs text-[#596459]">
+                            <span className="font-mono font-semibold text-[#242B24] tabular-nums">
                               DDC {book.ddcCode}
                             </span>{' '}
                             · {ddcInfo?.friendlyName} ·{' '}
                             <span className="font-mono">{book.qrCode}</span>
                           </div>
-                          <h3 className="text-lg font-bold text-zinc-900 leading-snug">
+                          <h3 className="text-lg font-bold text-[#242B24] leading-snug">
                             {book.title}
                           </h3>
-                          <p className="text-xs text-zinc-600">
+                          <p className="text-xs text-[#596459]">
                             {book.author} · {book.year}
                           </p>
-                          <p className="font-serif text-sm text-zinc-700 line-clamp-2 pt-1">
+                          <p className="text-sm text-[#434D43] line-clamp-2 pt-1">
                             {book.synopsis}
                           </p>
                         </div>
 
-                        <div className="space-y-3 pt-2 border-t border-zinc-100">
+                        <div className="space-y-3 pt-2 border-t border-[#EAE4D7]">
                           <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
                             <span
                               className={`font-semibold ${
                                 available > 0
-                                  ? 'text-emerald-600'
-                                  : 'text-red-600'
+                                  ? 'text-[#4E6A54]'
+                                  : 'text-[#B94A3E]'
                               }`}
                             >
                               {available} dari {book.totalCopies} tersedia
                             </span>
-                            <span className="text-zinc-400">·</span>
-                            <span className="text-indigo-600 font-medium">
+                            <span className="text-[#BDB6A6]">·</span>
+                            <span className="text-[#4E6A54] font-medium">
                               {book.readingOnSiteCopies} baca di tempat
                             </span>
-                            <span className="text-zinc-400">·</span>
-                            <span className="text-zinc-600">
+                            <span className="text-[#BDB6A6]">·</span>
+                            <span className="text-[#596459]">
                               {book.borrowedCopies} dibawa pulang
                             </span>
                           </div>
@@ -1019,7 +972,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => openQrForBook(book.id)}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors whitespace-nowrap"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#4E6A54] hover:bg-[#3F5744] rounded-xl transition-colors whitespace-nowrap"
                             >
                               <QrCode className="w-3.5 h-3.5" />
                               Pinjam / Baca QR
@@ -1027,9 +980,9 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => setDetailBookId(book.id)}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-zinc-800 bg-zinc-100 hover:bg-zinc-200 rounded-xl transition-colors whitespace-nowrap"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#2F4534] bg-[#EEF3ED] hover:bg-[#DFEBDF] rounded-xl transition-colors whitespace-nowrap"
                             >
-                              <Sparkles className="w-3.5 h-3.5 text-[#FF6B4A]" />
+                              <Sparkles className="w-3.5 h-3.5 text-[#B96B5C]" />
                               Sinopsis & AI Serupa
                             </button>
                           </div>
@@ -1049,6 +1002,8 @@ export default function App() {
             loans={loans}
             activeMember={activeMember}
             preselectedBookId={qrPreselectBookId}
+            initialLoanType={qrInitialLoanType}
+            qrFocusNonce={qrFocusNonce}
             onBorrowOrRead={handleCreateLoan}
             onReturnQr={handleReturnQr}
             onOpenRegistration={() => setMemberModalOpen(true)}
@@ -1061,7 +1016,7 @@ export default function App() {
             members={members}
             loans={loans}
             notifications={notifications}
-            fineRatePerDay={snapshot?.fineRatePerDay ?? 2000}
+            fineRatePerDay={snapshot.fineRatePerDay ?? 2000}
             onSimulateDays={handleSimulateDays}
             onPayFine={handlePayFine}
             onReturnQr={async (qr) => {
@@ -1072,11 +1027,11 @@ export default function App() {
         )}
       </main>
 
-      {/* Quiet Editorial Footer */}
-      <footer className="border-t border-zinc-200 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
-          <p className="font-semibold text-zinc-800">
-            readerspot · Perpustakaan Digital Minimalis
+      {/* Quiet Botanical Editorial Footer */}
+      <footer className="border-t border-[#E4DFD3] bg-[#F4EFE4]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#596459]">
+          <p className="font-display text-base text-[#242B24]">
+            readerspot · Perpustakaan Digital
           </p>
           <p className="text-center sm:text-right">
             Baca di Tempat 4 jam · Pinjam Bawa Pulang 7 hari · Denda otomatis Rp 2.000/hari · Pengingat WhatsApp otomatis
